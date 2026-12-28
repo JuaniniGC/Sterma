@@ -8,13 +8,11 @@ import com.sterma.back.repositories.ElevatorRepository;
 import com.sterma.back.services.maintenance.MaintenanceService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class ElevatorService {
@@ -34,11 +32,31 @@ public class ElevatorService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Elevator> listAll(String rae, String communityName, Pageable pageable) {
-        String nameFilter = (rae != null && !rae.isBlank()) ? rae : null;
-        String communityFilter = (communityName != null && !communityName.isBlank()) ? communityName : null;
+    public Page<Elevator> listAll(
+            String rae,
+            String communityName,
+            Pageable pageable
+    ) {
+        Specification<Elevator> spec = (root, query, cb) -> cb.conjunction();
 
-        return elevatorRepository.findByFilters(nameFilter, communityFilter, pageable);
+        if (rae != null && !rae.isBlank()) {
+            spec = spec.and((root, query, cb) ->
+                    cb.like(
+                            cb.lower(root.get("rae")),
+                            "%" + rae.toLowerCase(Locale.ROOT) + "%"
+                    )
+            );
+        }
+        if (communityName != null && !communityName.isBlank()) {
+            spec = spec.and((root, query, cb) ->
+                    cb.like(
+                            cb.lower(root.join("community").get("name")),
+                            "%" + communityName.toLowerCase(Locale.ROOT) + "%"
+                    )
+            );
+        }
+
+        return elevatorRepository.findAll(spec, pageable);
     }
 
     @Transactional(readOnly = true)

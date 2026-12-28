@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,6 +30,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+
+import org.springframework.data.jpa.domain.Specification;
+import static org.mockito.ArgumentMatchers.eq;
 
 @ExtendWith(MockitoExtension.class)
 class ElevatorServiceTest {
@@ -66,56 +70,74 @@ class ElevatorServiceTest {
     }
 
     /* ------------------------ Tests para listAll ------------------------ */
+
     @Test
     void listAll_ShouldReturnPageOfElevators() {
         Page<Elevator> expectedPage = new PageImpl<>(List.of(sampleElevator));
-        when(elevatorRepository.findByFilters(
-                isNull(),
-                isNull(),
-                any(Pageable.class))
-        ).thenReturn(expectedPage);
+        Pageable pageable = Pageable.unpaged();
 
-        Page<Elevator> result = elevatorService.listAll(null, null, Pageable.unpaged());
+        when(elevatorRepository.findAll(
+                ArgumentMatchers.<Specification<Elevator>>any(),
+                eq(pageable)
+        )).thenReturn(expectedPage);
+
+        Page<Elevator> result = elevatorService.listAll(null, null, pageable);
 
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
-        verify(elevatorRepository).findByFilters(isNull(), isNull(), any(Pageable.class));
+
+        verify(elevatorRepository).findAll(
+                ArgumentMatchers.<Specification<Elevator>>any(),
+                eq(pageable)
+        );
     }
 
     @Test
     void listAll_WithEmptyResult_ShouldReturnEmptyPage() {
-        // Given
-        when(elevatorRepository.findByFilters(
-                isNull(),
-                isNull(),
-                any(Pageable.class))
-        ).thenReturn(Page.empty());
+        Pageable pageable = Pageable.unpaged();
 
-        Page<Elevator> result = elevatorService.listAll(null, null, Pageable.unpaged());
+        when(elevatorRepository.findAll(
+                ArgumentMatchers.<Specification<Elevator>>any(),
+                eq(pageable)
+        )).thenReturn(Page.empty());
+
+        Page<Elevator> result = elevatorService.listAll(null, null, pageable);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
-        verify(elevatorRepository).findByFilters(isNull(), isNull(), any(Pageable.class));
+
+        verify(elevatorRepository).findAll(
+                ArgumentMatchers.<Specification<Elevator>>any(),
+                eq(pageable)
+        );
     }
 
     @Test
-    void listAll_WithFilters_ShouldCallRepositoryWithFilters() {
-        // Given
+    void listAll_WithFilters_ShouldCallRepositoryWithSpecification() {
         String elevatorName = "RAE001";
         String communityName = "Las Rosas";
+        Pageable pageable = Pageable.unpaged();
+
         Page<Elevator> expectedPage = new PageImpl<>(List.of(sampleElevator));
 
-        when(elevatorRepository.findByFilters(
-                eq(elevatorName),
-                eq(communityName),
-                any(Pageable.class))
-        ).thenReturn(expectedPage);
+        when(elevatorRepository.findAll(
+                ArgumentMatchers.<Specification<Elevator>>any(),
+                eq(pageable)
+        )).thenReturn(expectedPage);
 
-        Page<Elevator> result = elevatorService.listAll(elevatorName, communityName, Pageable.unpaged());
+        Page<Elevator> result = elevatorService.listAll(
+                elevatorName,
+                communityName,
+                pageable
+        );
 
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
-        verify(elevatorRepository).findByFilters(eq(elevatorName), eq(communityName), any(Pageable.class));
+
+        verify(elevatorRepository).findAll(
+                ArgumentMatchers.<Specification<Elevator>>any(),
+                eq(pageable)
+        );
     }
 
     /* --------------------- Tests para listByElevatorId --------------------- */
